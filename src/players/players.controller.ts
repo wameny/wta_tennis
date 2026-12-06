@@ -24,4 +24,9 @@ export class PlayersController {
   findPlayerTitles(@Param('id', ParseUUIDPipe) id: string) {
     return this.playersService.findPlayerTitles(id);
   }
+
+  @Get(':id/coaches')
+  findPlayerCoaches(@Param('id', ParseUUIDPipe) id: string) {
+    return this.playersService.findPlayerCoaches(id);
+  }
 }

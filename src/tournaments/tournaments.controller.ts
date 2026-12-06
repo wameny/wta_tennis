@@ -1,0 +1,22 @@
+import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
+import { TournamentsService } from './tournaments.service';
+
+@Controller('tournaments')
+export class TournamentsController {
+  constructor(private readonly tournamentsService: TournamentsService) {}
+
+  @Get()
+  findAllTournaments() {
+    return this.tournamentsService.findAllTournaments();
+  }
+
+  @Get(':id/editions')
+  findTournamentEditions(@Param('id', ParseUUIDPipe) id: string) {
+    return this.tournamentsService.findTournamentEditions(id);
+  }
+
+  @Get(':id')
+  findTournamentInfo(@Param('id', ParseUUIDPipe) id: string) {
+    return this.tournamentsService.findTournamentInfo(id);
+  }
+}

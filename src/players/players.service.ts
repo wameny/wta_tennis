@@ -80,4 +80,32 @@ export class PlayersService {
 
     return titles;
   }
+
+  findPlayerCoaches(playerId: string) {
+    const coaches = this.prisma.coaches.findMany({
+      where: { player_id: playerId },
+      select: {
+        coach_id: true,
+        player_id: true,
+        first_name: true,
+        last_name: true,
+        country_code: true,
+        players: {
+          select: {
+            first_name: true,
+            last_name: true,
+            country_code: true,
+          },
+        },
+      },
+    });
+
+    if (!coaches) {
+      throw new NotFoundException(
+        `Coaches for player id ${playerId} not found`,
+      );
+    }
+
+    return coaches;
+  }
 }
