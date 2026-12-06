@@ -19,4 +19,9 @@ export class TournamentsController {
   findTournamentInfo(@Param('id', ParseUUIDPipe) id: string) {
     return this.tournamentsService.findTournamentInfo(id);
   }
+
+  @Get(':id/courts')
+  findTournamentCourts(@Param('id', ParseUUIDPipe) id: string) {
+    return this.tournamentsService.findTournamentCourts(id);
+  }
 }

@@ -5,6 +5,7 @@ import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { PlayersModule } from './players/players.module';
 import { TournamentsModule } from './tournaments/tournaments.module';
+import { CoachesModule } from './coaches/coaches.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { TournamentsModule } from './tournaments/tournaments.module';
     PrismaModule,
     PlayersModule,
     TournamentsModule,
+    CoachesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

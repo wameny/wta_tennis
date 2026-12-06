@@ -46,4 +46,24 @@ export class TournamentsService {
 
     return tournament;
   }
+
+  async findTournamentCourts(tournamentId: string) {
+    const courts = this.prisma.courts.findMany({
+      where: { tournament_id: tournamentId },
+      select: {
+        court_id: true,
+        tournament_id: true,
+        tournaments: { select: { tournament_name: true, city: true } },
+        court_name: true,
+      },
+    });
+
+    if (!courts) {
+      throw new NotFoundException(
+        `Courts for tournament id ${tournamentId} not found`,
+      );
+    }
+
+    return courts;
+  }
 }
