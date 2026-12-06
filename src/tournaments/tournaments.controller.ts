@@ -4,16 +4,18 @@ import {
   Param,
   ParseUUIDPipe,
   ParseIntPipe,
+  Query,
 } from '@nestjs/common';
 import { TournamentsService } from './tournaments.service';
+import { FilterTournamentsDto } from './dto/filter-tournaments.dto';
 
 @Controller('tournaments')
 export class TournamentsController {
   constructor(private readonly tournamentsService: TournamentsService) {}
 
   @Get()
-  findAllTournaments() {
-    return this.tournamentsService.findAllTournaments();
+  findAllTournaments(@Query() query: FilterTournamentsDto) {
+    return this.tournamentsService.findAllTournaments(query);
   }
 
   @Get(':id/editions')

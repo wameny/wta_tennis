@@ -1,13 +1,14 @@
-import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { PlayersService } from './players.service';
+import { FilterPlayersDto } from './dto/filter-players.dto';
 
 @Controller('players')
 export class PlayersController {
   constructor(private readonly playersService: PlayersService) {}
 
   @Get()
-  findAll() {
-    return this.playersService.findAll();
+  findAll(@Query() query: FilterPlayersDto) {
+    return this.playersService.findAll(query);
   }
 
   @Get(':id')

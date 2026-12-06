@@ -1,12 +1,33 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { FilterPlayersDto } from './dto/filter-players.dto';
 
 @Injectable()
 export class PlayersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll() {
-    return this.prisma.players.findMany();
+  async findAll(filters: FilterPlayersDto) {
+    const where: any = {};
+
+    if (filters.country) {
+      where.country_code = filters.country.trim().toUpperCase();
+    }
+
+    if (filters.plays_hand) {
+      where.plays_hand = filters.plays_hand.trim();
+    }
+
+    if (filters.back_hand) {
+      where.back_hand = filters.back_hand.trim();
+    }
+
+    if (filters.career_status) {
+      where.career_status = filters.career_status.trim();
+    }
+
+    return this.prisma.players.findMany({
+      where,
+    });
   }
 
   async findOne(playerId: string) {
