@@ -10,7 +10,7 @@ export class TournamentsService {
   }
 
   async findTournamentEditions(tournamentId: string) {
-    const editions = this.prisma.tournamenteditions.findMany({
+    const editions = await this.prisma.tournamenteditions.findMany({
       where: { tournament_id: tournamentId },
       select: {
         edition_id: true,
@@ -34,7 +34,7 @@ export class TournamentsService {
   }
 
   async findTournamentInfo(tournamentId: string) {
-    const tournament = this.prisma.tournaments.findUnique({
+    const tournament = await this.prisma.tournaments.findUnique({
       where: { tournament_id: tournamentId },
     });
 
@@ -48,7 +48,7 @@ export class TournamentsService {
   }
 
   async findTournamentCourts(tournamentId: string) {
-    const courts = this.prisma.courts.findMany({
+    const courts = await this.prisma.courts.findMany({
       where: { tournament_id: tournamentId },
       select: {
         court_id: true,
@@ -65,5 +65,23 @@ export class TournamentsService {
     }
 
     return courts;
+  }
+
+  async findAllTournamentsByYear(year: number) {
+    const tournaments = await this.prisma.tournamenteditions.findMany({
+      where: { year: year },
+      select: {
+        tournaments: {
+          select: { tournament_id: true, tournament_name: true, city: true },
+        },
+        year: true,
+      },
+    });
+
+    if (!tournaments) {
+      throw new NotFoundException(`Tournaments with year ${year} not found`);
+    }
+
+    return tournaments;
   }
 }

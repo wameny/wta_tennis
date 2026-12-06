@@ -1,4 +1,10 @@
-import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  ParseIntPipe,
+} from '@nestjs/common';
 import { TournamentsService } from './tournaments.service';
 
 @Controller('tournaments')
@@ -23,5 +29,10 @@ export class TournamentsController {
   @Get(':id/courts')
   findTournamentCourts(@Param('id', ParseUUIDPipe) id: string) {
     return this.tournamentsService.findTournamentCourts(id);
+  }
+
+  @Get('year/:year')
+  findAllTournamentsByYear(@Param('year', ParseIntPipe) year: number) {
+    return this.tournamentsService.findAllTournamentsByYear(year);
   }
 }

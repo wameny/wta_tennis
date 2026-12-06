@@ -49,7 +49,7 @@ export class PlayersService {
   }
 
   async findPlayerTitles(playerId: string) {
-    const titles = this.prisma.playertitles.findMany({
+    const titles = await this.prisma.playertitles.findMany({
       where: { player_id: playerId },
       select: {
         title_id: true,
@@ -81,8 +81,8 @@ export class PlayersService {
     return titles;
   }
 
-  findPlayerCoaches(playerId: string) {
-    const coaches = this.prisma.coaches.findMany({
+  async findPlayerCoaches(playerId: string) {
+    const coaches = await this.prisma.coaches.findMany({
       where: { player_id: playerId },
       select: {
         coach_id: true,
