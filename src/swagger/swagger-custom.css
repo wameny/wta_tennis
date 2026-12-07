@@ -1,0 +1,29 @@
+.opblock-tag-section:has(#operations-tag-Players) .opblock-summary-method {
+  background-color: #0ea5e9 !important;
+  border-color: #0ea5e9 !important;
+  color: #ffffff !important;
+}
+
+.opblock-tag-section:has(#operations-tag-Tournaments) .opblock-summary-method {
+  background-color: #a855f7 !important;
+  border-color: #a855f7 !important;
+  color: #ffffff !important;
+}
+
+.opblock-tag-section:has(#operations-tag-Coaches) .opblock-summary-method {
+  background-color: #10b981 !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
+}
+
+.opblock-tag-section:has(#operations-tag-Courts) .opblock-summary-method {
+  background-color: #ec4899 !important;
+  border-color: #ec4899 !important;
+  color: #ffffff !important;
+}
+
+.opblock-tag-section:has(#operations-tag-Rankings) .opblock-summary-method {
+  background-color: #f59e0b !important;
+  border-color: #f59e0b !important;
+  color: #111827 !important;
+}

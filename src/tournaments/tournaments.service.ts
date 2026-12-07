@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { FilterTournamentsDto } from './dto/filter-tournaments.dto';
+import { FilterTournamentsEditionDto } from './dto/filter-tournaments-editions.dto';
 
 @Injectable()
 export class TournamentsService {
@@ -8,14 +9,6 @@ export class TournamentsService {
 
   async findAllTournaments(filters: FilterTournamentsDto) {
     const where: any = {};
-
-    if (filters.year) {
-      where.tournamenteditions = {
-        some: {
-          year: filters.year,
-        },
-      };
-    }
 
     if (filters.category) {
       where.category = filters.category.trim();
@@ -34,6 +27,26 @@ export class TournamentsService {
     }
 
     return this.prisma.tournaments.findMany({ where });
+  }
+
+  async findAllTournamentsEditions(filters: FilterTournamentsEditionDto) {
+    const where: any = {};
+
+    if (filters.year) {
+      where.year = filters.year;
+    }
+
+    return this.prisma.tournamenteditions.findMany({
+      where,
+      select: {
+        tournaments: { select: { tournament_name: true, country_code: true } },
+        edition_id: true,
+        tournament_id: true,
+        year: true,
+        start_date: true,
+        end_date: true,
+      },
+    });
   }
 
   async findTournamentEditions(tournamentId: string) {
@@ -92,23 +105,5 @@ export class TournamentsService {
     }
 
     return courts;
-  }
-
-  async findAllTournamentsByYear(year: number) {
-    const tournaments = await this.prisma.tournamenteditions.findMany({
-      where: { year: year },
-      select: {
-        tournaments: {
-          select: { tournament_id: true, tournament_name: true, city: true },
-        },
-        year: true,
-      },
-    });
-
-    if (!tournaments) {
-      throw new NotFoundException(`Tournaments with year ${year} not found`);
-    }
-
-    return tournaments;
   }
 }

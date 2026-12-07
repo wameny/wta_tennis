@@ -1,7 +1,9 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { PlayersService } from './players.service';
 import { FilterPlayersDto } from './dto/filter-players.dto';
+import { ApiTags } from '@nestjs/swagger';
 
+@ApiTags('Players')
 @Controller('players')
 export class PlayersController {
   constructor(private readonly playersService: PlayersService) {}

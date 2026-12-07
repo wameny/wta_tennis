@@ -1,6 +1,8 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -13,14 +15,17 @@ async function bootstrap() {
     }),
   );
 
-  const config = new DocumentBuilder()
-    .setTitle('WTA Tennis API')
-    .setDescription('API для курсової роботи з жіночого тенісу WTA')
-    .setVersion('1.0')
-    .build();
+  const config = new DocumentBuilder().setTitle('WTA Tennis API').build();
+
+  const customCss = readFileSync(
+    join(process.cwd(), 'src', 'swagger', 'swagger-custom.css'),
+    'utf8',
+  );
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document);
+  SwaggerModule.setup('api', app, document, {
+    customCss,
+  });
 
   await app.listen(process.env.PORT ?? 3000);
 }
