@@ -1,12 +1,17 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { FilterPlayersDto } from './dto/filter-players.dto';
+import {
+  getPaginationParams,
+  buildPaginatedResponse,
+} from '../common/utils/pagination.helper';
 
 @Injectable()
 export class PlayersService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(filters: FilterPlayersDto) {
+    const { page, limit, skip, take } = getPaginationParams(filters);
     const where: any = {};
 
     if (filters.country) {
@@ -25,9 +30,16 @@ export class PlayersService {
       where.career_status = filters.career_status.trim();
     }
 
-    return this.prisma.players.findMany({
-      where,
-    });
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.players.findMany({
+        where,
+        skip,
+        take,
+      }),
+      this.prisma.players.count({ where }),
+    ]);
+
+    return buildPaginatedResponse(items, total, page, limit);
   }
 
   async findOne(playerId: string) {

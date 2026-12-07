@@ -2,12 +2,17 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { FilterTournamentsDto } from './dto/filter-tournaments.dto';
 import { FilterTournamentsEditionDto } from './dto/filter-tournaments-editions.dto';
+import {
+  getPaginationParams,
+  buildPaginatedResponse,
+} from '../common/utils/pagination.helper';
 
 @Injectable()
 export class TournamentsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAllTournaments(filters: FilterTournamentsDto) {
+    const { page, limit, skip, take } = getPaginationParams(filters);
     const where: any = {};
 
     if (filters.category) {
@@ -26,27 +31,47 @@ export class TournamentsService {
       where.city = filters.city.trim();
     }
 
-    return this.prisma.tournaments.findMany({ where });
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.tournaments.findMany({
+        where,
+        skip,
+        take,
+      }),
+      this.prisma.tournaments.count({ where }),
+    ]);
+
+    return buildPaginatedResponse(items, total, page, limit);
   }
 
   async findAllTournamentsEditions(filters: FilterTournamentsEditionDto) {
+    const { page, limit, skip, take } = getPaginationParams(filters);
     const where: any = {};
 
     if (filters.year) {
       where.year = filters.year;
     }
 
-    return this.prisma.tournamenteditions.findMany({
-      where,
-      select: {
-        tournaments: { select: { tournament_name: true, country_code: true } },
-        edition_id: true,
-        tournament_id: true,
-        year: true,
-        start_date: true,
-        end_date: true,
-      },
-    });
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.tournamenteditions.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { year: 'desc' },
+        select: {
+          tournaments: {
+            select: { tournament_name: true, country_code: true },
+          },
+          edition_id: true,
+          tournament_id: true,
+          year: true,
+          start_date: true,
+          end_date: true,
+        },
+      }),
+      this.prisma.tournamenteditions.count({ where }),
+    ]);
+
+    return buildPaginatedResponse(items, total, page, limit);
   }
 
   async findTournamentEditions(tournamentId: string) {

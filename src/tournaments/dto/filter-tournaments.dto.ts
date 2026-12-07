@@ -1,8 +1,9 @@
 import { IsOptional, IsString, IsEnum, IsNumber } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { tournament_category, court_surface } from 'generated/prisma/enums';
+import { PaginationDto } from 'src/common/dto/pagination.dto';
 
-export class FilterTournamentsDto {
+export class FilterTournamentsDto extends PaginationDto {
   @ApiPropertyOptional({
     enum: tournament_category,
   })

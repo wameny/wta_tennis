@@ -5,8 +5,9 @@ import {
   career_status_type,
   back_hand_type,
 } from 'generated/prisma/enums';
+import { PaginationDto } from 'src/common/dto/pagination.dto';
 
-export class FilterPlayersDto {
+export class FilterPlayersDto extends PaginationDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
