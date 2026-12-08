@@ -8,6 +8,7 @@ import { TournamentsModule } from './tournaments/tournaments.module';
 import { CoachesModule } from './coaches/coaches.module';
 import { CourtsModule } from './courts/courts.module';
 import { RankingsModule } from './rankings/rankings.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { RankingsModule } from './rankings/rankings.module';
     CoachesModule,
     CourtsModule,
     RankingsModule,
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

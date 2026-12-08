@@ -9,8 +9,8 @@ export class PlayersController {
   constructor(private readonly playersService: PlayersService) {}
 
   @Get()
-  findAll(@Query() query: FilterPlayersDto) {
-    return this.playersService.findAll(query);
+  findAll(@Query() filters: FilterPlayersDto) {
+    return this.playersService.findAll(filters);
   }
 
   @Get(':id')
