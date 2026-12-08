@@ -12,6 +12,7 @@ import {
 import { CreateUserDto } from './dto/create-user.dto';
 import { hashPassword } from 'src/common/utils/password.helper';
 import { randomUUID } from 'crypto';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 export const safeUserSelect = {
   user_id: true,
@@ -101,6 +102,69 @@ export class UsersService {
         email: normalizedEmail,
         password_hash: passwordHash,
       },
+      select: safeUserSelect,
+    });
+  }
+
+  async updateUser(userId: string, dto: UpdateUserDto) {
+    await this.findOneUser(userId);
+
+    const orConditions: Array<{ email?: string; username?: string }> = [];
+
+    if (dto.email !== undefined) {
+      orConditions.push({ email: dto.email.trim().toLowerCase() });
+    }
+
+    if (dto.username !== undefined) {
+      orConditions.push({ username: dto.username.trim() });
+    }
+
+    if (orConditions.length > 0) {
+      const conflictUser = await this.prisma.users.findFirst({
+        where: {
+          NOT: { user_id: userId },
+          OR: orConditions,
+        },
+        select: { user_id: true },
+      });
+
+      if (conflictUser) {
+        throw new ConflictException(
+          'User with this email or username already exists',
+        );
+      }
+    }
+
+    const data: {
+      username?: string;
+      email?: string;
+      password_hash?: string;
+    } = {};
+
+    if (dto.username !== undefined) {
+      data.username = dto.username.trim();
+    }
+
+    if (dto.email !== undefined) {
+      data.email = dto.email.trim().toLowerCase();
+    }
+
+    if (dto.password !== undefined) {
+      data.password_hash = await hashPassword(dto.password);
+    }
+
+    return this.prisma.users.update({
+      where: { user_id: userId },
+      data,
+      select: safeUserSelect,
+    });
+  }
+
+  async removeUser(userId: string) {
+    await this.findOneUser(userId);
+
+    return this.prisma.users.delete({
+      where: { user_id: userId },
       select: safeUserSelect,
     });
   }
