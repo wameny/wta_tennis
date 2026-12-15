@@ -87,6 +87,7 @@ export class PlayersService {
       select: {
         title_id: true,
         player_id: true,
+        edition_id: true,
         players: {
           select: {
             first_name: true,
