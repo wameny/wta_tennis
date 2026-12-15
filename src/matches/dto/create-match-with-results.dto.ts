@@ -10,6 +10,7 @@ import {
   Matches,
   Min,
   ValidateNested,
+  IsDefined,
 } from 'class-validator';
 import { match_round, match_status } from 'generated/prisma/enums';
 
@@ -116,4 +117,91 @@ export class CreateMatchWithResultsDto {
   @ValidateNested({ each: true })
   @Type(() => CreateMatchSetDto)
   sets?: CreateMatchSetDto[];
+
+  @ApiPropertyOptional({ type: () => [CreateMatchStatDto], nullable: true })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateMatchStatDto)
+  stats?: CreateMatchStatDto[];
+}
+
+export class CreateMatchStatDto {
+  @ApiProperty({ example: 'uuid' })
+  @IsDefined()
+  @IsString()
+  @Matches(HEX_UUID_LIKE_REGEX, { message: 'player_id must be a valid ID' })
+  player_id!: string;
+
+  @ApiProperty({ example: 0 })
+  @IsDefined()
+  @IsInt()
+  @Min(0)
+  aces!: number;
+
+  @ApiProperty({ example: 0 })
+  @IsDefined()
+  @IsInt()
+  @Min(0)
+  double_faults!: number;
+
+  @ApiProperty({ example: 0 })
+  @IsDefined()
+  @IsInt()
+  @Min(0)
+  first_serves_in!: number;
+
+  @ApiProperty({ example: 0 })
+  @IsDefined()
+  @IsInt()
+  @Min(0)
+  first_serve_points_won!: number;
+
+  @ApiProperty({ example: 0 })
+  @IsDefined()
+  @IsInt()
+  @Min(0)
+  first_serves_total!: number;
+
+  @ApiProperty({ example: 0 })
+  @IsDefined()
+  @IsInt()
+  @Min(0)
+  second_serve_points_won!: number;
+
+  @ApiProperty({ example: 0 })
+  @IsDefined()
+  @IsInt()
+  @Min(0)
+  second_serve_points_total!: number;
+
+  @ApiProperty({ example: 0 })
+  @IsDefined()
+  @IsInt()
+  @Min(0)
+  break_points_converted!: number;
+
+  @ApiProperty({ example: 0 })
+  @IsDefined()
+  @IsInt()
+  @Min(0)
+  break_points_saved!: number;
+
+  @ApiProperty({ example: 0 })
+  @IsDefined()
+  @IsInt()
+  @Min(0)
+  break_points_opportunities!: number;
+
+  @ApiProperty({ example: 0 })
+  @IsDefined()
+  @IsInt()
+  @Min(0)
+  break_points_faced!: number;
+
+  @ApiProperty({ example: 0 })
+  @IsDefined()
+  @IsInt()
+  @Min(0)
+  total_points_won!: number;
 }
