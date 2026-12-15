@@ -1,11 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  ParseUUIDPipe,
-  ParseIntPipe,
-  Query,
-} from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { TournamentsService } from './tournaments.service';
 import { FilterTournamentsDto } from './dto/filter-tournaments.dto';
 import { FilterTournamentsEditionDto } from './dto/filter-tournaments-editions.dto';
