@@ -41,7 +41,12 @@ export class UsersController {
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseUUIDPipe) id: string) {
-    return this.usersService.removeUser(id);
+  softDeleteUser(@Param('id', ParseUUIDPipe) id: string) {
+    return this.usersService.softDeleteUser(id);
+  }
+
+  @Patch(':id/restore')
+  restoreUser(@Param('id', ParseUUIDPipe) id: string) {
+    return this.usersService.restoreDeletedUser(id);
   }
 }

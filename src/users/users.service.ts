@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { FilterUsersDto } from './dto/filter-users.dto';
@@ -19,6 +20,7 @@ export const safeUserSelect = {
   username: true,
   email: true,
   created_at: true,
+  deleted_at: true,
 } as const;
 
 @Injectable()
@@ -27,7 +29,9 @@ export class UsersService {
 
   async findAllUsers(filters: FilterUsersDto) {
     const { page, limit, skip, take } = getPaginationParams(filters);
-    const where: any = {};
+    const where: any = {
+      deleted_at: null,
+    };
 
     if (filters.search?.trim()) {
       const term = filters.search.trim();
@@ -160,11 +164,41 @@ export class UsersService {
     });
   }
 
-  async removeUser(userId: string) {
-    await this.findOneUser(userId);
+  async softDeleteUser(userId: string) {
+    const user = await this.findOneUser(userId);
 
-    return this.prisma.users.delete({
+    if (user.deleted_at) {
+      throw new BadRequestException(
+        'Account is already scheduled for deletion',
+      );
+    }
+
+    return this.prisma.users.update({
       where: { user_id: userId },
+      data: { deleted_at: new Date() },
+      select: safeUserSelect,
+    });
+  }
+
+  async restoreDeletedUser(userId: string) {
+    const user = await this.findOneUser(userId);
+
+    if (!user.deleted_at) {
+      throw new BadRequestException('Account is not scheduled for deletion');
+    }
+
+    const sevenDaysInMs = 7 * 24 * 60 * 60 * 1000;
+    const deletedAtMs = new Date(user.deleted_at).getTime();
+
+    if (Date.now() - deletedAtMs >= sevenDaysInMs) {
+      throw new BadRequestException(
+        'Account restoration period (7 days) has expired',
+      );
+    }
+
+    return this.prisma.users.update({
+      where: { user_id: userId },
+      data: { deleted_at: null },
       select: safeUserSelect,
     });
   }
