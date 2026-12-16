@@ -6,6 +6,6 @@ import { ScheduleModule } from '@nestjs/schedule';
 @Module({
   controllers: [UsersController],
   providers: [UsersService],
-  imports: [ScheduleModule],
+  imports: [ScheduleModule.forRoot()],
 })
 export class UsersModule {}
