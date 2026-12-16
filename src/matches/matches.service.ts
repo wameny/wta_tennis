@@ -8,6 +8,8 @@ import { randomUUID } from 'crypto';
 import { match_round, match_status } from '../../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMatchWithResultsDto } from './dto/create-match-with-results.dto';
+import { UpdateMatchDto, UpdateMatchStatDto } from './dto/update-match.dto';
+import { validateMatchResults } from './match-results.validator';
 
 @Injectable()
 export class MatchesService {
@@ -36,6 +38,30 @@ export class MatchesService {
     }
 
     return match;
+  }
+
+  private buildPlayerStatRecord(
+    matchId: string,
+    playerId: string,
+    stat?: UpdateMatchStatDto,
+  ) {
+    return {
+      stat_id: randomUUID(),
+      match_id: matchId,
+      player_id: playerId,
+      aces: stat?.aces ?? 0,
+      double_faults: stat?.double_faults ?? 0,
+      first_serves_in: stat?.first_serves_in ?? 0,
+      first_serve_points_won: stat?.first_serve_points_won ?? 0,
+      first_serves_total: stat?.first_serves_total ?? 0,
+      second_serve_points_won: stat?.second_serve_points_won ?? 0,
+      second_serve_points_total: stat?.second_serve_points_total ?? 0,
+      break_points_converted: stat?.break_points_converted ?? 0,
+      break_points_saved: stat?.break_points_saved ?? 0,
+      break_points_opportunities: stat?.break_points_opportunities ?? 0,
+      break_points_faced: stat?.break_points_faced ?? 0,
+      total_points_won: stat?.total_points_won ?? 0,
+    };
   }
 
   async createMatchWithResults(dto: CreateMatchWithResultsDto) {
@@ -147,56 +173,10 @@ export class MatchesService {
     }
 
     const sets = dto.sets ?? [];
-    if (sets.length > 0) {
-      const seenSetNumbers = new Set<number>();
-      for (const set of sets) {
-        if (seenSetNumbers.has(set.set_number)) {
-          throw new BadRequestException(
-            `Duplicate set_number ${set.set_number}`,
-          );
-        }
-        seenSetNumbers.add(set.set_number);
-      }
-    }
-
     const incomingStats = dto.stats ?? [];
-    if (incomingStats.length > 0) {
-      const allowedPlayers = new Set([dto.player1_id, dto.player2_id]);
-      const seenStatPlayers = new Set<string>();
 
-      for (const item of incomingStats) {
-        if (!allowedPlayers.has(item.player_id)) {
-          throw new BadRequestException(
-            `Player ${item.player_id} does not participate in this match`,
-          );
-        }
-        if (seenStatPlayers.has(item.player_id)) {
-          throw new BadRequestException(
-            `Duplicate statistics for player ${item.player_id}`,
-          );
-        }
-
-        if (
-          item.first_serves_in != null &&
-          item.first_serves_total != null &&
-          item.first_serves_in > item.first_serves_total
-        ) {
-          throw new BadRequestException(
-            'first_serves_in cannot be greater than first_serves_total',
-          );
-        }
-
-        if (
-          item.break_points_converted != null &&
-          item.break_points_opportunities != null &&
-          item.break_points_converted > item.break_points_opportunities
-        ) {
-          throw new BadRequestException(
-            'break_points_converted cannot be greater than break_points_opportunities',
-          );
-        }
-        seenStatPlayers.add(item.player_id);
-      }
+    if (isFinished) {
+      validateMatchResults(sets, incomingStats, dto.player1_id, dto.player2_id);
     }
 
     const matchId = randomUUID();
@@ -237,32 +217,18 @@ export class MatchesService {
             incomingStats.map((item) => [item.player_id, item]),
           );
 
-          const buildPlayerStat = (playerId: string) => {
-            const s = statsByPlayer.get(playerId);
-
-            return {
-              stat_id: randomUUID(),
-              match_id: createdMatch.match_id,
-              player_id: playerId,
-              aces: s?.aces ?? 0,
-              double_faults: s?.double_faults ?? 0,
-              first_serves_in: s?.first_serves_in ?? 0,
-              first_serve_points_won: s?.first_serve_points_won ?? 0,
-              first_serves_total: s?.first_serves_total ?? 0,
-              second_serve_points_won: s?.second_serve_points_won ?? 0,
-              second_serve_points_total: s?.second_serve_points_total ?? 0,
-              break_points_converted: s?.break_points_converted ?? 0,
-              break_points_saved: s?.break_points_saved ?? 0,
-              break_points_opportunities: s?.break_points_opportunities ?? 0,
-              break_points_faced: s?.break_points_faced ?? 0,
-              total_points_won: s?.total_points_won ?? 0,
-            };
-          };
-
           await tx.playermatchstatistics.createMany({
             data: [
-              buildPlayerStat(dto.player1_id),
-              buildPlayerStat(dto.player2_id),
+              this.buildPlayerStatRecord(
+                createdMatch.match_id,
+                dto.player1_id,
+                statsByPlayer.get(dto.player1_id),
+              ),
+              this.buildPlayerStatRecord(
+                createdMatch.match_id,
+                dto.player2_id,
+                statsByPlayer.get(dto.player2_id),
+              ),
             ],
           });
         }
@@ -284,6 +250,146 @@ export class MatchesService {
               orderBy: { set_number: 'asc' },
             },
             playermatchstatistics: true,
+          },
+        });
+      });
+    } catch (error: unknown) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        (error as { code?: string }).code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'Unique constraint violation (for example, champion for this edition already exists)',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async updateScheduledMatch(matchId: string, dto: UpdateMatchDto) {
+    if (dto.status === match_status.Scheduled) {
+      throw new BadRequestException(
+        'Cannot update a Scheduled match to Scheduled status',
+      );
+    }
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const match = await tx.matches.findUnique({
+          where: { match_id: matchId },
+        });
+
+        if (!match) {
+          throw new NotFoundException(`Match with id ${matchId} not found`);
+        }
+
+        if (match.status !== match_status.Scheduled) {
+          throw new BadRequestException(
+            `Only Scheduled matches can be updated. Current status: ${match.status}`,
+          );
+        }
+
+        if (dto.status === match_status.Finished) {
+          if (!dto.winner_id) {
+            throw new BadRequestException(
+              'winner_id is required when status is Finished',
+            );
+          }
+
+          if (
+            dto.winner_id !== match.player1_id &&
+            dto.winner_id !== match.player2_id
+          ) {
+            throw new BadRequestException(
+              'winner_id must match player1_id or player2_id',
+            );
+          }
+
+          if (!dto.sets?.length || !dto.statistics?.length) {
+            throw new BadRequestException(
+              'sets and statistics are required when status is Finished',
+            );
+          }
+
+          validateMatchResults(
+            dto.sets,
+            dto.statistics,
+            match.player1_id,
+            match.player2_id,
+          );
+
+          await tx.matches.update({
+            where: { match_id: matchId },
+            data: {
+              status: match_status.Finished,
+              winner_id: dto.winner_id,
+              ...(dto.duration_minutes !== undefined && {
+                duration_minutes: dto.duration_minutes,
+              }),
+            },
+          });
+
+          await tx.matchsets.createMany({
+            data: dto.sets.map((set) => ({
+              set_id: randomUUID(),
+              match_id: matchId,
+              set_number: set.set_number,
+              player1_games: set.player1_games,
+              player2_games: set.player2_games,
+              player1_tiebreak: set.player1_tiebreak ?? null,
+              player2_tiebreak: set.player2_tiebreak ?? null,
+            })),
+          });
+
+          const statsByPlayer = new Map(
+            dto.statistics.map((stat) => [stat.player_id, stat]),
+          );
+
+          await tx.playermatchstatistics.createMany({
+            data: [
+              this.buildPlayerStatRecord(
+                matchId,
+                match.player1_id,
+                statsByPlayer.get(match.player1_id),
+              ),
+              this.buildPlayerStatRecord(
+                matchId,
+                match.player2_id,
+                statsByPlayer.get(match.player2_id),
+              ),
+            ],
+          });
+
+          if (match.round === match_round.Final) {
+            await tx.playertitles.create({
+              data: {
+                title_id: randomUUID(),
+                player_id: dto.winner_id,
+                edition_id: match.edition_id,
+              },
+            });
+          }
+
+          return tx.matches.findUnique({
+            where: { match_id: matchId },
+            include: {
+              matchsets: {
+                orderBy: { set_number: 'asc' },
+              },
+              playermatchstatistics: true,
+            },
+          });
+        }
+
+        return tx.matches.update({
+          where: { match_id: matchId },
+          data: {
+            status: dto.status,
+            ...(dto.duration_minutes !== undefined && {
+              duration_minutes: dto.duration_minutes,
+            }),
           },
         });
       });
