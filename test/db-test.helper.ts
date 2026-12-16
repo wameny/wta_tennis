@@ -20,7 +20,8 @@ export async function cleanTestDatabase(prisma: PrismaService): Promise<void> {
       "courts",
       "tournamenteditions",
       "tournaments",
-      "players"
+      "players",
+      "users"
     CASCADE;
   `);
 }

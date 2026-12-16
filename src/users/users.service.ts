@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ConflictException,
   BadRequestException,
+  Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { FilterUsersDto } from './dto/filter-users.dto';
@@ -14,6 +15,9 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { hashPassword } from 'src/common/utils/password.helper';
 import { randomUUID } from 'crypto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { Cron, CronExpression } from '@nestjs/schedule';
+
+const SOFT_DELETE_GRACE_PERIOD_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const safeUserSelect = {
   user_id: true,
@@ -187,10 +191,9 @@ export class UsersService {
       throw new BadRequestException('Account is not scheduled for deletion');
     }
 
-    const sevenDaysInMs = 7 * 24 * 60 * 60 * 1000;
     const deletedAtMs = new Date(user.deleted_at).getTime();
 
-    if (Date.now() - deletedAtMs >= sevenDaysInMs) {
+    if (Date.now() - deletedAtMs >= SOFT_DELETE_GRACE_PERIOD_MS) {
       throw new BadRequestException(
         'Account restoration period (7 days) has expired',
       );
@@ -201,5 +204,30 @@ export class UsersService {
       data: { deleted_at: null },
       select: safeUserSelect,
     });
+  }
+
+  private readonly logger = new Logger(UsersService.name);
+
+  @Cron(CronExpression.EVERY_DAY_AT_3AM)
+  async hardDeleteExpiredUsers() {
+    const cutoffDate = new Date(Date.now() - SOFT_DELETE_GRACE_PERIOD_MS);
+
+    const result = await this.prisma.users.deleteMany({
+      where: {
+        deleted_at: {
+          not: null,
+          lt: cutoffDate,
+        },
+      },
+    });
+
+    this.logger.log(
+      `Hard-deleted ${result.count} expired user(s) before ${cutoffDate.toISOString()}`,
+    );
+
+    return {
+      deletedCount: result.count,
+      cutoffDate,
+    };
   }
 }

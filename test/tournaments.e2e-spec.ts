@@ -23,7 +23,7 @@ describe('TournamentsService (integration)', () => {
       ],
     }).compile();
 
-    service = moduleRef.get<TournamentsService>(TournamentsService);
+    service = moduleRef.get(TournamentsService);
   });
 
   beforeEach(async () => {
