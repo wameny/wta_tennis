@@ -10,6 +10,7 @@ import { CourtsModule } from './courts/courts.module';
 import { RankingsModule } from './rankings/rankings.module';
 import { UsersModule } from './users/users.module';
 import { MatchesModule } from './matches/matches.module';
+import { MatchesCommentsModule } from './matches-comments/matches-comments.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { MatchesModule } from './matches/matches.module';
     RankingsModule,
     UsersModule,
     MatchesModule,
+    MatchesCommentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

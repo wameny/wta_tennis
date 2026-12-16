@@ -43,6 +43,7 @@ model matches {
   players_matches_winner_idToplayers  players?                @relation("matches_winner_idToplayers", fields: [winner_id], references: [player_id], onUpdate: NoAction)
   matchsets                           matchsets[]
   playermatchstatistics               playermatchstatistics[]
+  match_comments                      match_comments[]
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -158,8 +159,20 @@ model users {
   password_hash String    @db.VarChar(255)
   created_at    DateTime? @default(now()) @db.Timestamp(6)
   deleted_at    DateTime? @db.Timestamp(6)
+  match_comments match_comments[]
 
   @@index([deleted_at], map: "idx_users_deleted_at")
+}
+
+model match_comments {
+  comment_id String   @id @db.Uuid
+  match_id   String   @db.Uuid
+  user_id    String?  @db.Uuid
+  content    String
+  created_at DateTime @default(now())
+
+  match matches @relation(fields: [match_id], references: [match_id], onDelete: Cascade)
+  user  users?  @relation(fields: [user_id], references: [user_id], onDelete: SetNull)
 }
 
 enum back_hand_type {
