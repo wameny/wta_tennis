@@ -257,16 +257,22 @@ export class TournamentsService {
         return updatedEdition;
       });
     } catch (error: unknown) {
-      const code =
-        typeof error === 'object' && error !== null && 'code' in error
-          ? (error as { code?: string }).code
-          : undefined;
+      const errAny = error as any;
+      const code = errAny?.code ?? errAny?.cause?.code;
+      const msg =
+        (typeof error === 'object' && error !== null
+          ? JSON.stringify(error)
+          : '') + (errAny?.message ?? '');
 
-      if (code === '22P02') {
+      if (
+        code === '22P02' ||
+        msg.includes('22P02') ||
+        msg.includes('invalid input syntax for type uuid')
+      ) {
         throw new BadRequestException('Invalid UUID format for editionId');
       }
 
-      if (code === 'P2025') {
+      if (code === 'P2025' || errAny?.cause?.code === 'P2025') {
         throw new NotFoundException(
           `Tournament edition with id ${trimmedEditionId} not found`,
         );

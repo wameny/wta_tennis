@@ -15,7 +15,7 @@ import {
   back_hand_type,
   career_status_type,
   plays_hand_type,
-} from 'generated/prisma/enums';
+} from '../../generated/prisma/enums';
 
 @Injectable()
 export class PlayersService {

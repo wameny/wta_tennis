@@ -70,14 +70,18 @@ export class CourtsService {
         WHERE court_id = ${id}::uuid
         FOR UPDATE
       `;
-      } catch (error: any) {
-        if (error?.code === '22P02' || error?.meta?.code === '22P02') {
+      } catch (e: any) {
+        const msg = JSON.stringify(e) + (e?.message ?? '');
+        if (
+          msg.includes('22P02') ||
+          msg.includes('invalid input syntax for type uuid')
+        ) {
           throw new BadRequestException('Invalid court ID format');
         }
-        throw error;
+        throw e;
       }
 
-      if (courts.length === 0) {
+      if (!courts.length) {
         throw new NotFoundException('Court not found');
       }
 
