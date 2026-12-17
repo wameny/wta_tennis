@@ -32,4 +32,9 @@ export class PlayersController {
   findPlayerCoaches(@Param('id', ParseUUIDPipe) id: string) {
     return this.playersService.findPlayerCoaches(id);
   }
+
+  @Get('by-hand/:playsHand')
+  findPlayersByHand(@Param('playsHand') playsHand: string) {
+    return this.playersService.findPlayersByHand(playsHand as any);
+  }
 }

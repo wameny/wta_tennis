@@ -1,4 +1,8 @@
-import { NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'crypto';
 import { court_surface, tournament_category } from '../generated/prisma/enums';
@@ -70,7 +74,7 @@ describe('TournamentsService (integration)', () => {
         country_code: '  ukr ',
         page: 1,
         limit: 10,
-      } as any);
+      });
 
       expect(result.data).toHaveLength(1);
       expect(result.data[0].tournament_name).toBe('Kyiv Hard');
@@ -128,7 +132,7 @@ describe('TournamentsService (integration)', () => {
       const allEditions = await service.findAllTournamentsEditions({
         page: 1,
         limit: 10,
-      } as any);
+      });
       expect(allEditions.data).toHaveLength(2);
       expect(allEditions.data[0].year).toBe(2026);
       expect(allEditions.data[1].year).toBe(2024);
@@ -182,6 +186,63 @@ describe('TournamentsService (integration)', () => {
       );
 
       expect(courts).toEqual([]);
+    });
+  });
+  async function createEdition(
+    tournamentId: string,
+    overrides: Record<string, any> = {},
+  ) {
+    return prisma.tournamenteditions.create({
+      data: {
+        edition_id: randomUUID(),
+        tournament_id: tournamentId,
+        year: 2026,
+        start_date: new Date('2026-06-01T00:00:00.000Z'),
+        end_date: new Date('2026-06-07T23:59:59.999Z'),
+        ...overrides,
+      },
+    });
+  }
+
+  describe('rescheduleEdition', () => {
+    it('оновлює дати видання', async () => {
+      const t = await createTournament();
+      const ed = await createEdition(t.tournament_id);
+
+      const res = await service.rescheduleEdition(ed.edition_id, {
+        start_date: '2026-06-10T00:00:00.000Z',
+        end_date: '2026-06-15T00:00:00.000Z',
+      });
+
+      expect(new Date(res.start_date).toISOString()).toBe(
+        '2026-06-10T00:00:00.000Z',
+      );
+    });
+
+    it('кидає помилки для невалідного UUID, неіснуючого ID і однакових дат', async () => {
+      await expect(
+        service.rescheduleEdition('bad-id', {
+          start_date: '2026-06-01T00:00:00.000Z',
+          end_date: '2026-06-05T00:00:00.000Z',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.rescheduleEdition(randomUUID(), {
+          start_date: '2026-06-01T00:00:00.000Z',
+          end_date: '2026-06-05T00:00:00.000Z',
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      const t = await createTournament();
+      const ed = await createEdition(t.tournament_id);
+
+      await expect(
+        service.rescheduleEdition(ed.edition_id, {
+          start_date: ed.start_date,
+          end_date: ed.end_date,
+        }),
+      ).rejects.toThrow(ConflictException);
     });
   });
 });
