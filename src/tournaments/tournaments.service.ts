@@ -11,7 +11,7 @@ import {
   getPaginationParams,
   buildPaginatedResponse,
 } from '../common/utils/pagination.helper';
-import { match_status } from '../../generated/prisma/enums';
+import { PaginationDto } from 'src/common/dto/pagination.dto';
 
 @Injectable()
 export class TournamentsService {
@@ -80,28 +80,33 @@ export class TournamentsService {
     return buildPaginatedResponse(items, total, page, limit);
   }
 
-  async findTournamentEditions(tournamentId: string) {
-    const editions = await this.prisma.tournamenteditions.findMany({
-      where: { tournament_id: tournamentId },
-      select: {
-        edition_id: true,
-        tournament_id: true,
-        tournaments: {
-          select: {
-            tournament_name: true,
+  async findTournamentEditions(
+    tournamentId: string,
+    pagination: PaginationDto,
+  ) {
+    const { page, limit, skip, take } = getPaginationParams(pagination);
+    const where = { tournament_id: tournamentId };
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.tournamenteditions.findMany({
+        where,
+        skip,
+        take,
+        select: {
+          edition_id: true,
+          tournament_id: true,
+          tournaments: {
+            select: {
+              tournament_name: true,
+            },
           },
+          year: true,
         },
-        year: true,
-      },
-    });
+      }),
+      this.prisma.tournamenteditions.count({ where }),
+    ]);
 
-    if (!editions) {
-      throw new NotFoundException(
-        `Editions with tournament id ${tournamentId} not found`,
-      );
-    }
-
-    return editions;
+    return buildPaginatedResponse(items, total, page, limit);
   }
 
   async findTournamentInfo(tournamentId: string) {
@@ -118,24 +123,26 @@ export class TournamentsService {
     return tournament;
   }
 
-  async findTournamentCourts(tournamentId: string) {
-    const courts = await this.prisma.courts.findMany({
-      where: { tournament_id: tournamentId },
-      select: {
-        court_id: true,
-        tournament_id: true,
-        tournaments: { select: { tournament_name: true, city: true } },
-        court_name: true,
-      },
-    });
+  async findTournamentCourts(tournamentId: string, pagination: PaginationDto) {
+    const { page, limit, skip, take } = getPaginationParams(pagination);
+    const where = { tournament_id: tournamentId };
 
-    if (!courts) {
-      throw new NotFoundException(
-        `Courts for tournament id ${tournamentId} not found`,
-      );
-    }
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.courts.findMany({
+        where,
+        skip,
+        take,
+        select: {
+          court_id: true,
+          tournament_id: true,
+          tournaments: { select: { tournament_name: true, city: true } },
+          court_name: true,
+        },
+      }),
+      this.prisma.courts.count({ where }),
+    ]);
 
-    return courts;
+    return buildPaginatedResponse(items, total, page, limit);
   }
   async rescheduleEdition(
     editionId: string,

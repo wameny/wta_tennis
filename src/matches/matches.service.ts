@@ -10,13 +10,28 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateMatchWithResultsDto } from './dto/create-match-with-results.dto';
 import { UpdateMatchDto, UpdateMatchStatDto } from './dto/update-match.dto';
 import { validateMatchResults } from './match-results.validator';
+import { PaginationDto } from 'src/common/dto/pagination.dto';
+import {
+  getPaginationParams,
+  buildPaginatedResponse,
+} from 'src/common/utils/pagination.helper';
 
 @Injectable()
 export class MatchesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAllMatches() {
-    return this.prisma.matches.findMany();
+  async findAllMatches(pagination: PaginationDto) {
+    const { page, limit, skip, take } = getPaginationParams(pagination);
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.matches.findMany({
+        skip,
+        take,
+      }),
+      this.prisma.matches.count(),
+    ]);
+
+    return buildPaginatedResponse(items, total, page, limit);
   }
 
   async findMatchSets(matchId: string) {
@@ -406,5 +421,74 @@ export class MatchesService {
       }
       throw error;
     }
+  }
+
+  async getThreeSetAnalytics(groupBy = 'surface') {
+    const matches = await this.prisma.matches.findMany({
+      where: { status: 'Finished' },
+      select: {
+        match_id: true,
+        round: true,
+        tournamenteditions: {
+          select: {
+            tournaments: {
+              select: {
+                surface: true,
+              },
+            },
+          },
+        },
+        matchsets: {
+          select: {
+            set_id: true,
+          },
+        },
+      },
+    });
+
+    const grouped = new Map();
+
+    for (const match of matches) {
+      const key =
+        groupBy === 'round'
+          ? match.round
+          : match.tournamenteditions.tournaments.surface;
+
+      const setsCount = match.matchsets.length;
+
+      if (!grouped.has(key)) {
+        grouped.set(key, {
+          key,
+          totalMatches: 0,
+          threeSetMatches: 0,
+          totalSets: 0,
+        });
+      }
+
+      const item = grouped.get(key);
+      item.totalMatches += 1;
+      item.totalSets += setsCount;
+      if (setsCount === 3) {
+        item.threeSetMatches += 1;
+      }
+    }
+
+    return Array.from(grouped.values())
+      .map((item) => ({
+        ...item,
+        threeSetRatePct: item.totalMatches
+          ? Number(
+              ((item.threeSetMatches / item.totalMatches) * 100).toFixed(2),
+            )
+          : 0,
+        avgSetsPerMatch: item.totalMatches
+          ? Number((item.totalSets / item.totalMatches).toFixed(2))
+          : 0,
+      }))
+      .sort((a, b) => b.avgSetsPerMatch - a.avgSetsPerMatch)
+      .map((item, index) => ({
+        rank: index + 1,
+        ...item,
+      }));
   }
 }

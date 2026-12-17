@@ -11,11 +11,7 @@ import {
   getPaginationParams,
   buildPaginatedResponse,
 } from '../common/utils/pagination.helper';
-import {
-  back_hand_type,
-  career_status_type,
-  plays_hand_type,
-} from '../../generated/prisma/enums';
+import { PaginationDto } from 'src/common/dto/pagination.dto';
 
 @Injectable()
 export class PlayersService {
@@ -65,93 +61,115 @@ export class PlayersService {
     return player;
   }
 
-  async findPlayerRankingHistory(playerId: string) {
-    const history = await this.prisma.playerrankinghistory.findMany({
-      where: { player_id: playerId },
-      select: {
-        ranking_id: true,
-        player_id: true,
-        rank: true,
-        points: true,
-        players: {
-          select: {
-            first_name: true,
-            last_name: true,
-            country_code: true,
+  async findPlayerRankingHistory(playerId: string, pagination: PaginationDto) {
+    await this.findOne(playerId);
+
+    const { page, limit, skip, take } = getPaginationParams(pagination);
+    const where = { player_id: playerId };
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.playerrankinghistory.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { ranking_date: 'desc' },
+        select: {
+          ranking_id: true,
+          player_id: true,
+          rank: true,
+          points: true,
+          ranking_date: true,
+          players: {
+            select: {
+              first_name: true,
+              last_name: true,
+              country_code: true,
+            },
           },
         },
-      },
-    });
+      }),
+      this.prisma.playerrankinghistory.count({ where }),
+    ]);
 
-    if (!history) {
+    if (total === 0) {
       throw new NotFoundException(
         `History with player id ${playerId} not found`,
       );
     }
 
-    return history;
+    return buildPaginatedResponse(items, total, page, limit);
   }
 
-  async findPlayerTitles(playerId: string) {
-    const titles = await this.prisma.playertitles.findMany({
-      where: { player_id: playerId },
-      select: {
-        title_id: true,
-        player_id: true,
-        edition_id: true,
-        players: {
-          select: {
-            first_name: true,
-            last_name: true,
-            country_code: true,
+  async findPlayerTitles(playerId: string, pagination: PaginationDto) {
+    await this.findOne(playerId);
+
+    const { page, limit, skip, take } = getPaginationParams(pagination);
+    const where = { player_id: playerId };
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.playertitles.findMany({
+        where,
+        skip,
+        take,
+        select: {
+          title_id: true,
+          player_id: true,
+          edition_id: true,
+          players: {
+            select: {
+              first_name: true,
+              last_name: true,
+              country_code: true,
+            },
           },
-        },
-        tournamenteditions: {
-          select: {
-            year: true,
-            tournaments: {
-              select: {
-                tournament_name: true,
+          tournamenteditions: {
+            select: {
+              year: true,
+              tournaments: {
+                select: {
+                  tournament_name: true,
+                },
               },
             },
           },
         },
-      },
-    });
+      }),
+      this.prisma.playertitles.count({ where }),
+    ]);
 
-    if (!titles) {
-      throw new NotFoundException(`Titles for player id ${playerId} not found`);
-    }
-
-    return titles;
+    return buildPaginatedResponse(items, total, page, limit);
   }
 
-  async findPlayerCoaches(playerId: string) {
-    const coaches = await this.prisma.coaches.findMany({
-      where: { player_id: playerId },
-      select: {
-        coach_id: true,
-        player_id: true,
-        first_name: true,
-        last_name: true,
-        country_code: true,
-        players: {
-          select: {
-            first_name: true,
-            last_name: true,
-            country_code: true,
+  async findPlayerCoaches(playerId: string, pagination: PaginationDto) {
+    await this.findOne(playerId);
+
+    const { page, limit, skip, take } = getPaginationParams(pagination);
+    const where = { player_id: playerId };
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.coaches.findMany({
+        where,
+        skip,
+        take,
+        select: {
+          coach_id: true,
+          player_id: true,
+          first_name: true,
+          last_name: true,
+          country_code: true,
+          players: {
+            select: {
+              first_name: true,
+              last_name: true,
+              country_code: true,
+            },
           },
         },
-      },
-    });
+      }),
+      this.prisma.coaches.count({ where }),
+    ]);
 
-    if (!coaches) {
-      throw new NotFoundException(
-        `Coaches for player id ${playerId} not found`,
-      );
-    }
-
-    return coaches;
+    return buildPaginatedResponse(items, total, page, limit);
   }
 
   async findPlayersByHand(playsHand: plays_hand_type) {

@@ -6,7 +6,7 @@ import {
   ParseUUIDPipe,
   Post,
   Body,
-  Patch,
+  Put,
   Delete,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
@@ -35,7 +35,7 @@ export class UsersController {
     return this.usersService.createUser(dto);
   }
 
-  @Patch(':id')
+  @Put(':id')
   update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateUserDto) {
     return this.usersService.updateUser(id, dto);
   }
@@ -45,7 +45,7 @@ export class UsersController {
     return this.usersService.softDeleteUser(id);
   }
 
-  @Patch(':id/restore')
+  @Put(':id/restore')
   restoreUser(@Param('id', ParseUUIDPipe) id: string) {
     return this.usersService.restoreDeletedUser(id);
   }
