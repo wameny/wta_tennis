@@ -6,17 +6,19 @@ import {
   HttpCode,
   HttpStatus,
   Body,
+  Query,
 } from '@nestjs/common';
 import { MatchesService } from './matches.service';
 import { CreateMatchWithResultsDto } from './dto/create-match-with-results.dto';
+import { PaginationDto } from 'src/common/dto/pagination.dto';
 
 @Controller('matches')
 export class MatchesController {
   constructor(private readonly matchesService: MatchesService) {}
 
   @Get()
-  findAllMatches() {
-    return this.matchesService.findAllMatches();
+  findAllMatches(@Query() pagination: PaginationDto) {
+    return this.matchesService.findAllMatches(pagination);
   }
 
   @Get(':matchId/sets')

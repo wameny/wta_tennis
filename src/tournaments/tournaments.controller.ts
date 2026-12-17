@@ -3,6 +3,7 @@ import { TournamentsService } from './tournaments.service';
 import { FilterTournamentsDto } from './dto/filter-tournaments.dto';
 import { FilterTournamentsEditionDto } from './dto/filter-tournaments-editions.dto';
 import { ApiTags } from '@nestjs/swagger';
+import { PaginationDto } from 'src/common/dto/pagination.dto';
 
 @ApiTags('Tournaments')
 @Controller('tournaments')
@@ -20,8 +21,11 @@ export class TournamentsController {
   }
 
   @Get(':id/editions')
-  findTournamentEditions(@Param('id', ParseUUIDPipe) id: string) {
-    return this.tournamentsService.findTournamentEditions(id);
+  findTournamentEditions(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() pagination: PaginationDto,
+  ) {
+    return this.tournamentsService.findTournamentEditions(id, pagination);
   }
 
   @Get(':id')
@@ -30,7 +34,10 @@ export class TournamentsController {
   }
 
   @Get(':id/courts')
-  findTournamentCourts(@Param('id', ParseUUIDPipe) id: string) {
-    return this.tournamentsService.findTournamentCourts(id);
+  findTournamentCourts(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() pagination: PaginationDto,
+  ) {
+    return this.tournamentsService.findTournamentCourts(id, pagination);
   }
 }

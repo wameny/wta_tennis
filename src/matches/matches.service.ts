@@ -10,13 +10,28 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateMatchWithResultsDto } from './dto/create-match-with-results.dto';
 import { UpdateMatchDto, UpdateMatchStatDto } from './dto/update-match.dto';
 import { validateMatchResults } from './match-results.validator';
+import { PaginationDto } from 'src/common/dto/pagination.dto';
+import {
+  getPaginationParams,
+  buildPaginatedResponse,
+} from 'src/common/utils/pagination.helper';
 
 @Injectable()
 export class MatchesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAllMatches() {
-    return this.prisma.matches.findMany();
+  async findAllMatches(pagination: PaginationDto) {
+    const { page, limit, skip, take } = getPaginationParams(pagination);
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.matches.findMany({
+        skip,
+        take,
+      }),
+      this.prisma.matches.count(),
+    ]);
+
+    return buildPaginatedResponse(items, total, page, limit);
   }
 
   async findMatchSets(matchId: string) {
