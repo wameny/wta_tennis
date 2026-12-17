@@ -101,4 +101,52 @@ export class CourtsService {
       };
     });
   }
+  async getCourtsSummaryCompact() {
+    const stats = await this.prisma.matches.groupBy({
+      by: ['court_id'],
+      where: { court_id: { not: null } },
+      _count: { match_id: true },
+      _avg: { duration_minutes: true },
+      _min: { duration_minutes: true },
+      _max: { duration_minutes: true },
+    });
+
+    const courts = await this.prisma.courts.findMany({
+      where: {
+        court_id: { in: stats.map((s) => s.court_id!).filter(Boolean) },
+      },
+      include: {
+        tournaments: { select: { tournament_name: true, surface: true } },
+      },
+    });
+
+    const byCourtId = new Map(courts.map((c) => [c.court_id, c]));
+    const ranks = new Map<string, number>();
+
+    return stats
+      .filter(
+        (s) =>
+          s.court_id && byCourtId.has(s.court_id) && s._count.match_id >= 1,
+      )
+      .map((s) => {
+        const c = byCourtId.get(s.court_id!)!;
+        return {
+          court_id: c.court_id,
+          court_name: c.court_name,
+          surface: c.tournaments.surface,
+          tournament_name: c.tournaments.tournament_name,
+          matches_count: s._count.match_id,
+          avg_duration_min: s._avg.duration_minutes ?? 0,
+          min_duration_min: s._min.duration_minutes ?? 0,
+          max_duration_min: s._max.duration_minutes ?? 0,
+        };
+      })
+      .sort((a, b) => b.matches_count - a.matches_count)
+      .map((row) => ({
+        ...row,
+        rank_in_surface:
+          (ranks.set(row.surface, (ranks.get(row.surface) ?? 0) + 1),
+          ranks.get(row.surface)!),
+      }));
+  }
 }
