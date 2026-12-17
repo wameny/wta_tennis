@@ -5,6 +5,7 @@ import {
   getPaginationParams,
   buildPaginatedResponse,
 } from '../common/utils/pagination.helper';
+import { plays_hand_type } from 'generated/prisma/enums';
 
 @Injectable()
 export class PlayersService {
@@ -141,5 +142,28 @@ export class PlayersService {
     }
 
     return coaches;
+  }
+
+  async findPlayersByHand(playsHand: plays_hand_type) {
+    const players = await this.prisma.players.findMany({
+      where: { plays_hand: playsHand },
+      select: {
+        player_id: true,
+        first_name: true,
+        last_name: true,
+        country_code: true,
+        plays_hand: true,
+        back_hand: true,
+        career_status: true,
+      },
+    });
+
+    if (!players) {
+      throw new NotFoundException(
+        `Players with plays hand ${playsHand} not found`,
+      );
+    }
+
+    return players;
   }
 }
