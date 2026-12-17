@@ -422,4 +422,73 @@ export class MatchesService {
       throw error;
     }
   }
+
+  async getThreeSetAnalytics(groupBy = 'surface') {
+    const matches = await this.prisma.matches.findMany({
+      where: { status: 'Finished' },
+      select: {
+        match_id: true,
+        round: true,
+        tournamenteditions: {
+          select: {
+            tournaments: {
+              select: {
+                surface: true,
+              },
+            },
+          },
+        },
+        matchsets: {
+          select: {
+            set_id: true,
+          },
+        },
+      },
+    });
+
+    const grouped = new Map();
+
+    for (const match of matches) {
+      const key =
+        groupBy === 'round'
+          ? match.round
+          : match.tournamenteditions.tournaments.surface;
+
+      const setsCount = match.matchsets.length;
+
+      if (!grouped.has(key)) {
+        grouped.set(key, {
+          key,
+          totalMatches: 0,
+          threeSetMatches: 0,
+          totalSets: 0,
+        });
+      }
+
+      const item = grouped.get(key);
+      item.totalMatches += 1;
+      item.totalSets += setsCount;
+      if (setsCount === 3) {
+        item.threeSetMatches += 1;
+      }
+    }
+
+    return Array.from(grouped.values())
+      .map((item) => ({
+        ...item,
+        threeSetRatePct: item.totalMatches
+          ? Number(
+              ((item.threeSetMatches / item.totalMatches) * 100).toFixed(2),
+            )
+          : 0,
+        avgSetsPerMatch: item.totalMatches
+          ? Number((item.totalSets / item.totalMatches).toFixed(2))
+          : 0,
+      }))
+      .sort((a, b) => b.avgSetsPerMatch - a.avgSetsPerMatch)
+      .map((item, index) => ({
+        rank: index + 1,
+        ...item,
+      }));
+  }
 }

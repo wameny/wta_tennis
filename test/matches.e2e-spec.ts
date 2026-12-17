@@ -186,7 +186,7 @@ describe('MatchesService (integration)', () => {
   });
 
   describe('createMatchWithResults', () => {
-    it('створює запланований матч без сетів і статистики', async () => {
+    it('creates a scheduled match without sets and statistics', async () => {
       const ctx = await seedMatchContext();
 
       const created = await matchesService.createMatchWithResults({
@@ -206,7 +206,7 @@ describe('MatchesService (integration)', () => {
       expect(created?.playermatchstatistics).toHaveLength(0);
     });
 
-    it('створює завершений матч із сетами, статистикою для обох гравців та титулом за фінал', async () => {
+    it('creates a finished match with sets, statistics for both players, and a title for a final', async () => {
       const ctx = await seedMatchContext();
       const result = validTwoSetPayload(ctx.player1Id, ctx.player2Id);
 
@@ -235,7 +235,7 @@ describe('MatchesService (integration)', () => {
       expect(titles[0].player_id).toBe(ctx.player1Id);
     });
 
-    it('кидає BadRequestException, якщо корт належить іншому турніру або дата поза розіграшем', async () => {
+    it('throws BadRequestException when court belongs to another tournament or date is outside the edition', async () => {
       const ctx = await seedMatchContext();
 
       await expect(
@@ -259,7 +259,7 @@ describe('MatchesService (integration)', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('кидає ConflictException при спробі створити другий фінал для того самого розіграшу', async () => {
+    it('throws ConflictException when attempting to create a second final for the same edition', async () => {
       const ctx = await seedMatchContext();
       const result = validTwoSetPayload(ctx.player1Id, ctx.player2Id);
 
@@ -286,7 +286,7 @@ describe('MatchesService (integration)', () => {
   });
 
   describe('updateScheduledMatch', () => {
-    it('завершує запланований матч: оновлює статус, переможця, сети та статистику без видачі титулу не у фіналі', async () => {
+    it('finishes a scheduled match by updating status, winner, sets, and stats without awarding a title outside a final', async () => {
       const ctx = await seedMatchContext();
       const scheduled = await matchesService.createMatchWithResults({
         player1_id: ctx.player1Id,
@@ -326,7 +326,7 @@ describe('MatchesService (integration)', () => {
       expect(titlesCount).toBe(0);
     });
 
-    it('при завершенні фінального матчу записує титул переможцю в playertitles', async () => {
+    it('records the winner title in playertitles when finishing a final match', async () => {
       const ctx = await seedMatchContext();
       const finalMatch = await matchesService.createMatchWithResults({
         player1_id: ctx.player1Id,
@@ -366,7 +366,7 @@ describe('MatchesService (integration)', () => {
       expect(titles[0].player_id).toBe(ctx.player2Id);
     });
 
-    it('для статусів на кшталт Live або Walkover лише змінює статус без створення сетів, статистики чи титулу', async () => {
+    it('only updates status without creating sets, stats, or titles for statuses like Live or Walkover', async () => {
       const ctx = await seedMatchContext();
       const scheduled = await matchesService.createMatchWithResults({
         player1_id: ctx.player1Id,
@@ -401,7 +401,7 @@ describe('MatchesService (integration)', () => {
       expect(titlesCount).toBe(0);
     });
 
-    it('відкочує транзакцію (rollback), якщо передано невалідну статистику, і матч лишається Scheduled', async () => {
+    it('rolls back the transaction when invalid statistics are provided, leaving the match Scheduled', async () => {
       const ctx = await seedMatchContext();
       const scheduled = await matchesService.createMatchWithResults({
         player1_id: ctx.player1Id,
@@ -441,7 +441,7 @@ describe('MatchesService (integration)', () => {
       expect(titlesCount).toBe(0);
     });
 
-    it('відкочує транзакцію, якщо для цього розіграшу вже видано титул чемпіона (ConflictException)', async () => {
+    it('rolls back the transaction when a champion title has already been awarded for the edition', async () => {
       const ctx = await seedMatchContext();
       const payload = validTwoSetPayload(ctx.player1Id, ctx.player2Id);
 
@@ -484,7 +484,7 @@ describe('MatchesService (integration)', () => {
       expect(extraMatch?.playermatchstatistics).toHaveLength(0);
     });
 
-    it('кидає NotFoundException для неіснуючого матчу та BadRequestException для вже завершеного матчу або статусу Scheduled', async () => {
+    it('throws NotFoundException for a non-existent match and BadRequestException for an already finished match or Scheduled status', async () => {
       const ctx = await seedMatchContext();
 
       await expect(
@@ -521,6 +521,255 @@ describe('MatchesService (integration)', () => {
           status: match_status.Live,
         }),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('getThreeSetAnalytics', () => {
+    it('returns an empty array when there are no finished matches', async () => {
+      const ctx = await seedMatchContext();
+
+      await matchesService.createMatchWithResults({
+        player1_id: ctx.player1Id,
+        player2_id: ctx.player2Id,
+        edition_id: ctx.editionId,
+        round: match_round.R32,
+        status: match_status.Scheduled,
+      });
+
+      const result = await matchesService.getThreeSetAnalytics('surface');
+      expect(result).toEqual([]);
+    });
+
+    it('groups finished matches by surface, calculates three-set counts, rate, average sets, sorts by avgSetsPerMatch, and adds rank', async () => {
+      const ctx = await seedMatchContext();
+
+      const clayEditionId = randomUUID();
+      const otherTournament = await prisma.tournaments.findFirstOrThrow({
+        where: { surface: court_surface.Clay },
+      });
+
+      await prisma.tournamenteditions.create({
+        data: {
+          edition_id: clayEditionId,
+          tournament_id: otherTournament.tournament_id,
+          start_date: new Date('2026-05-01'),
+          end_date: new Date('2026-05-10'),
+          year: 2026,
+        },
+      });
+
+      await prisma.matches.create({
+        data: {
+          match_id: randomUUID(),
+          player1_id: ctx.player1Id,
+          player2_id: ctx.player2Id,
+          edition_id: ctx.editionId,
+          round: match_round.R32,
+          status: match_status.Finished,
+          winner_id: ctx.player1Id,
+          matchsets: {
+            create: [
+              {
+                set_id: randomUUID(),
+                set_number: 1,
+                player1_games: 6,
+                player2_games: 4,
+              },
+              {
+                set_id: randomUUID(),
+                set_number: 2,
+                player1_games: 6,
+                player2_games: 2,
+              },
+            ],
+          },
+        },
+      });
+
+      await prisma.matches.create({
+        data: {
+          match_id: randomUUID(),
+          player1_id: ctx.player1Id,
+          player2_id: ctx.player2Id,
+          edition_id: clayEditionId,
+          round: match_round.R16,
+          status: match_status.Finished,
+          winner_id: ctx.player1Id,
+          matchsets: {
+            create: [
+              {
+                set_id: randomUUID(),
+                set_number: 1,
+                player1_games: 6,
+                player2_games: 4,
+              },
+              {
+                set_id: randomUUID(),
+                set_number: 2,
+                player1_games: 4,
+                player2_games: 6,
+              },
+              {
+                set_id: randomUUID(),
+                set_number: 3,
+                player1_games: 6,
+                player2_games: 3,
+              },
+            ],
+          },
+        },
+      });
+
+      await prisma.matches.create({
+        data: {
+          match_id: randomUUID(),
+          player1_id: ctx.player1Id,
+          player2_id: ctx.player2Id,
+          edition_id: clayEditionId,
+          round: match_round.R32,
+          status: match_status.Finished,
+          winner_id: ctx.player2Id,
+          matchsets: {
+            create: [
+              {
+                set_id: randomUUID(),
+                set_number: 1,
+                player1_games: 6,
+                player2_games: 3,
+              },
+              {
+                set_id: randomUUID(),
+                set_number: 2,
+                player1_games: 6,
+                player2_games: 3,
+              },
+            ],
+          },
+        },
+      });
+
+      await prisma.matches.create({
+        data: {
+          match_id: randomUUID(),
+          player1_id: ctx.player1Id,
+          player2_id: ctx.player2Id,
+          edition_id: ctx.editionId,
+          round: match_round.R16,
+          status: match_status.Scheduled,
+        },
+      });
+
+      const result = await matchesService.getThreeSetAnalytics('surface');
+
+      expect(result).toEqual([
+        {
+          rank: 1,
+          key: court_surface.Clay,
+          totalMatches: 2,
+          threeSetMatches: 1,
+          totalSets: 5,
+          threeSetRatePct: 50,
+          avgSetsPerMatch: 2.5,
+        },
+        {
+          rank: 2,
+          key: court_surface.Hard,
+          totalMatches: 1,
+          threeSetMatches: 0,
+          totalSets: 2,
+          threeSetRatePct: 0,
+          avgSetsPerMatch: 2,
+        },
+      ]);
+    });
+
+    it('groups finished matches by round and ranks them by avgSetsPerMatch', async () => {
+      const ctx = await seedMatchContext();
+
+      await prisma.matches.create({
+        data: {
+          match_id: randomUUID(),
+          player1_id: ctx.player1Id,
+          player2_id: ctx.player2Id,
+          edition_id: ctx.editionId,
+          round: match_round.Final,
+          status: match_status.Finished,
+          winner_id: ctx.player1Id,
+          matchsets: {
+            create: [
+              {
+                set_id: randomUUID(),
+                set_number: 1,
+                player1_games: 6,
+                player2_games: 4,
+              },
+              {
+                set_id: randomUUID(),
+                set_number: 2,
+                player1_games: 4,
+                player2_games: 6,
+              },
+              {
+                set_id: randomUUID(),
+                set_number: 3,
+                player1_games: 6,
+                player2_games: 2,
+              },
+            ],
+          },
+        },
+      });
+
+      await prisma.matches.create({
+        data: {
+          match_id: randomUUID(),
+          player1_id: ctx.player1Id,
+          player2_id: ctx.player2Id,
+          edition_id: ctx.editionId,
+          round: match_round.R32,
+          status: match_status.Finished,
+          winner_id: ctx.player2Id,
+          matchsets: {
+            create: [
+              {
+                set_id: randomUUID(),
+                set_number: 1,
+                player1_games: 6,
+                player2_games: 1,
+              },
+              {
+                set_id: randomUUID(),
+                set_number: 2,
+                player1_games: 6,
+                player2_games: 2,
+              },
+            ],
+          },
+        },
+      });
+
+      const result = await matchesService.getThreeSetAnalytics('round');
+
+      expect(result).toEqual([
+        {
+          rank: 1,
+          key: match_round.Final,
+          totalMatches: 1,
+          threeSetMatches: 1,
+          totalSets: 3,
+          threeSetRatePct: 100,
+          avgSetsPerMatch: 3,
+        },
+        {
+          rank: 2,
+          key: match_round.R32,
+          totalMatches: 1,
+          threeSetMatches: 0,
+          totalSets: 2,
+          threeSetRatePct: 0,
+          avgSetsPerMatch: 2,
+        },
+      ]);
     });
   });
 });
