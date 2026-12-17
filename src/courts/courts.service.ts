@@ -1,4 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -50,6 +55,50 @@ export class CourtsService {
           },
         },
       },
+    });
+  }
+  async deleteCourt(courtId: string) {
+    const id = courtId.trim();
+
+    return await this.prisma.$transaction(async (tx) => {
+      let courts: Array<{ court_id: string }>;
+
+      try {
+        courts = await tx.$queryRaw<Array<{ court_id: string }>>`
+        SELECT court_id
+        FROM courts
+        WHERE court_id = ${id}::uuid
+        FOR UPDATE
+      `;
+      } catch (error: any) {
+        if (error?.code === '22P02' || error?.meta?.code === '22P02') {
+          throw new BadRequestException('Invalid court ID format');
+        }
+        throw error;
+      }
+
+      if (courts.length === 0) {
+        throw new NotFoundException('Court not found');
+      }
+
+      const matchesCount = await tx.matches.count({
+        where: { court_id: id },
+      });
+
+      if (matchesCount > 0) {
+        throw new ConflictException(
+          'Cannot delete court with existing matches',
+        );
+      }
+
+      await tx.courts.delete({
+        where: { court_id: id },
+      });
+
+      return {
+        deleted: true,
+        court_id: id,
+      };
     });
   }
 }
