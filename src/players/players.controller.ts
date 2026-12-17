@@ -42,4 +42,9 @@ export class PlayersController {
   ) {
     return this.playersService.findPlayerCoaches(id, pagination);
   }
+
+  @Get('by-hand/:playsHand')
+  findPlayersByHand(@Param('playsHand') playsHand: string) {
+    return this.playersService.findPlayersByHand(playsHand as any);
+  }
 }
