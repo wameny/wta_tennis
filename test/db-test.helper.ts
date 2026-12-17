@@ -21,7 +21,8 @@ export async function cleanTestDatabase(prisma: PrismaService): Promise<void> {
       "tournamenteditions",
       "tournaments",
       "players",
-      "users"
+      "users",
+      "match_comments"
     CASCADE;
   `);
 }
