@@ -52,7 +52,7 @@ describe('TournamentsService (integration)', () => {
   }
 
   describe('findAllTournaments', () => {
-    it('фільтрує турніри за country_code (з приведенням до uppercase та trim) і пагінацією', async () => {
+    it('filters tournaments by country_code (trimmed and uppercased) with pagination', async () => {
       await createTournament({
         tournament_name: 'Kyiv Hard',
         country_code: 'UKR',
@@ -79,7 +79,7 @@ describe('TournamentsService (integration)', () => {
   });
 
   describe('findTournamentInfo', () => {
-    it('повертає турнір за його ID', async () => {
+    it('returns a tournament by its ID', async () => {
       const created = await createTournament({
         tournament_name: 'Lviv Open',
         city: 'Lviv',
@@ -92,15 +92,15 @@ describe('TournamentsService (integration)', () => {
       expect(found.city).toBe('Lviv');
     });
 
-    it('кидає NotFoundException, якщо турнір не знайдено', async () => {
+    it('throws NotFoundException when the tournament is not found', async () => {
       await expect(service.findTournamentInfo(randomUUID())).rejects.toThrow(
         NotFoundException,
       );
     });
   });
 
-  describe('findAllTournamentsEditions та findTournamentEditions', () => {
-    it('повертає розіграші турніру і сортує їх за year у спадному порядку', async () => {
+  describe('findAllTournamentsEditions and findTournamentEditions', () => {
+    it('returns tournament editions sorted by year in descending order with pagination', async () => {
       const tournament = await createTournament({
         tournament_name: 'Test Cup',
         country_code: 'FRA',
@@ -133,26 +133,31 @@ describe('TournamentsService (integration)', () => {
       expect(allEditions.data[0].year).toBe(2026);
       expect(allEditions.data[1].year).toBe(2024);
       expect(allEditions.data[0].tournaments.tournament_name).toBe('Test Cup');
+      expect(allEditions.meta.total).toBe(2);
 
       const byTournament = await service.findTournamentEditions(
         tournament.tournament_id,
+        { page: 1, limit: 10 },
       );
-      expect(byTournament).toHaveLength(2);
-      expect(byTournament[0].tournaments.tournament_name).toBe('Test Cup');
+      expect(byTournament.data).toHaveLength(2);
+      expect(byTournament.data[0].tournaments.tournament_name).toBe('Test Cup');
+      expect(byTournament.meta.total).toBe(2);
     });
 
-    it('повертає порожній масив для турніру без розіграшів', async () => {
+    it('returns an empty paginated result for a tournament without editions', async () => {
       const tournament = await createTournament();
       const editions = await service.findTournamentEditions(
         tournament.tournament_id,
+        { page: 1, limit: 10 },
       );
 
-      expect(editions).toEqual([]);
+      expect(editions.data).toEqual([]);
+      expect(editions.meta.total).toBe(0);
     });
   });
 
   describe('findTournamentCourts', () => {
-    it('повертає корти конкретного турніру разом з даними турніру', async () => {
+    it('returns courts for a specific tournament along with tournament details and pagination', async () => {
       const tournament = await createTournament({
         tournament_name: 'Dnipro Masters',
         city: 'Dnipro',
@@ -168,20 +173,24 @@ describe('TournamentsService (integration)', () => {
 
       const courts = await service.findTournamentCourts(
         tournament.tournament_id,
+        { page: 1, limit: 10 },
       );
 
-      expect(courts).toHaveLength(1);
-      expect(courts[0].court_name).toBe('Center Court');
-      expect(courts[0].tournaments.city).toBe('Dnipro');
+      expect(courts.data).toHaveLength(1);
+      expect(courts.data[0].court_name).toBe('Center Court');
+      expect(courts.data[0].tournaments.city).toBe('Dnipro');
+      expect(courts.meta.total).toBe(1);
     });
 
-    it('повертає порожній масив, якщо у турніру немає кортів', async () => {
+    it('returns an empty paginated result if the tournament has no courts', async () => {
       const tournament = await createTournament();
       const courts = await service.findTournamentCourts(
         tournament.tournament_id,
+        { page: 1, limit: 10 },
       );
 
-      expect(courts).toEqual([]);
+      expect(courts.data).toEqual([]);
+      expect(courts.meta.total).toBe(0);
     });
   });
 });
