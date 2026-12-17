@@ -118,8 +118,11 @@ describe('CourtsService (integration)', () => {
       court_name: 'Caja Magica Court',
     });
 
-    const allCourts = await courtsService.findAllCourts();
-    expect(allCourts).toHaveLength(2);
+    const allCourts = await courtsService.findAllCourts({
+      page: 1,
+      limit: 10,
+    });
+    expect(allCourts.data).toHaveLength(2);
 
     const searchedHard = await courtsService.searchCourts({
       q: 'stadium',
@@ -136,8 +139,11 @@ describe('CourtsService (integration)', () => {
       court_id: court2.court_id,
     });
 
-    const remaining = await courtsService.findAllCourts();
-    expect(remaining.map((c) => c.court_id)).toEqual([court1.court_id]);
+    const remaining = await courtsService.findAllCourts({
+      page: 1,
+      limit: 10,
+    });
+    expect(remaining.data.map((c) => c.court_id)).toEqual([court1.court_id]);
   });
 
   // результати аналітичного запиту

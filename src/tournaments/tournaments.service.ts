@@ -12,6 +12,7 @@ import {
   buildPaginatedResponse,
 } from '../common/utils/pagination.helper';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
+import { match_status } from '../../generated/prisma/enums';
 
 @Injectable()
 export class TournamentsService {

@@ -12,6 +12,11 @@ import {
   buildPaginatedResponse,
 } from '../common/utils/pagination.helper';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
+import {
+  back_hand_type,
+  career_status_type,
+  plays_hand_type,
+} from '../../generated/prisma/enums';
 
 @Injectable()
 export class PlayersService {

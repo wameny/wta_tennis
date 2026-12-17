@@ -1,98 +1,82 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# WTA Tennis API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+## Опис проєкту
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Бекенд-застосунок для відстеження та аналізу матчів жіночого тенісу категорії WTA (Women's Tennis Association). Сервіс забезпечує роботу з даними про гравчинь, турніри та їхні щорічні розіграші, корти, результати матчів (включно з по-сетовою статистикою та нарахуванням титулів), історію рейтингу, а також підтримує взаємодію користувачів через коментарі до матчів.
 
-## Description
+### Члени команди
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- **Владлена Старусєва** — архітектура БД, налаштування проєкту, написання запитів та реалізація сценраїв, написання тестів
+- **Марія Колодченко** — архітектура БД, написання запитів та реалізація сценраїв, написання тестів
 
-## Project setup
+---
 
-```bash
-$ npm install
-```
+## Технологічний стек
 
-## Compile and run the project
+- **Мова програмування та версія:** TypeScript / Node.js
+- **Фреймворк:** NestJS
+- **База даних та ORM / SQL builder:** PostgreSQL, Prisma ORM
+- **Фреймворк тестування:** Jest
 
-```bash
-# development
-$ npm run start
+---
 
-# watch mode
-$ npm run start:dev
+## Налаштування середовища
 
-# production mode
-$ npm run start:prod
-```
+1. **Клонуйте репозиторій та перейдіть у каталог бекенду:**
 
-## Run tests
+   ```bash
+   git clone <url-репозиторію>
+   cd <папка-проєкту>/backend
+   ```
 
-```bash
-# unit tests
-$ npm run test
+2. **Встановіть залежності:**
 
-# e2e tests
-$ npm run test:e2e
+   ```bash
+   npm install
+   ```
 
-# test coverage
-$ npm run test:cov
-```
+3. **Налаштуйте змінні оточення:**
+   Створіть файл `.env` у каталозі `backend/` (для розробки) та `.env.test` (для запуску інтеграційних/e2e тестів, щоб вони не зачіпали основну БД):
 
-## Deployment
+   ```env
+   DATABASE_URL="postgresql://<user>:<password>@localhost:<port>/<db_name>?schema=public"
+   PORT=3000
+   ```
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+   _(У `.env.test` вкажіть `DATABASE_URL` на окрему тестову базу даних, наприклад `wta_test`.)_
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+4. **Запустіть сервіси через Docker:**
+   Переконайтеся, що Docker Desktop запущено, і підніміть контейнер PostgreSQL:
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+   ```bash
+   docker-compose up -d
+   ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+   Щоб перевірити, що контейнер працює:
 
-## Resources
+   ```bash
+   docker-compose ps
+   ```
 
-Check out a few resources that may come in handy when working with NestJS:
+5. **Згенеруйте Prisma Client:**
+   Оскільки проєкт використовує кастомний шлях генерації (`generated/prisma`), перед запуском додатку або тестів потрібно згенерувати клієнт:
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+   ```bash
+   npx prisma generate
+   ```
 
-## Support
+6. **Застосуйте міграції до бази даних:**
+   - Для основної БД (використовує `.env`):
+     ```bash
+     npx prisma migrate deploy
+     ```
+     _(або `npx prisma migrate dev`, якщо додаєте нові міграції під час розробки)_
+   - Для тестової БД (якщо міграції ще не застосовані до неї):
+     ```bash
+     # Windows PowerShell
+     $env:DATABASE_URL="postgresql://<user>:<password>@localhost:<port>/<test_db_name>?schema=public"
+     npx prisma migrate deploy
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+     # Linux / macOS (Bash)
+     DATABASE_URL="postgresql://<user>:<password>@localhost:<port>/<test_db_name>?schema=public" npx prisma migrate deploy
+     ```
