@@ -147,25 +147,52 @@ describe('PlayersService (integration)', () => {
       );
     });
 
-    it('rolls back player creation when transaction fails on unique constraint', async () => {
-      const duplicateId = randomUUID();
-      await seedPlayer({ player_id: duplicateId });
-
+    it('maps P2002 during ranking creation to ConflictException without leaving extra rows', async () => {
       const playersBefore = await prisma.players.count();
       const rankingsBefore = await prisma.playerrankinghistory.count();
 
-      await expect(
-        service.createPlayerWithInitialRanking({
-          player_id: duplicateId,
-          first_name: 'Duplicate',
-          last_name: 'Player',
-          country_code: 'UKR',
-          date_of_birth: '2000-01-01',
-          birth_place: 'Kyiv',
-          plays_hand: plays_hand_type.Right,
-          back_hand: back_hand_type.Two_handed,
-        } as any),
-      ).rejects.toThrow(ConflictException);
+      const txSpy = jest
+        .spyOn(prisma, '$transaction')
+        .mockImplementationOnce(async (callback: any) => {
+          return prisma.$transaction(async (tx) => {
+            const proxiedTx = new Proxy(tx, {
+              get(target, prop, receiver) {
+                if (prop === 'playerrankinghistory') {
+                  return new Proxy(target.playerrankinghistory, {
+                    get(rankingTarget, rankingProp) {
+                      if (rankingProp === 'create') {
+                        return async () => {
+                          throw { code: 'P2002' };
+                        };
+                      }
+                      return Reflect.get(rankingTarget, rankingProp);
+                    },
+                  });
+                }
+                const value = Reflect.get(target, prop, receiver);
+                return typeof value === 'function' ? value.bind(target) : value;
+              },
+            });
+
+            return callback(proxiedTx);
+          });
+        });
+
+      try {
+        await expect(
+          service.createPlayerWithInitialRanking({
+            first_name: 'Duplicate',
+            last_name: 'Player',
+            country_code: 'UKR',
+            date_of_birth: '2000-01-01',
+            birth_place: 'Kyiv',
+            plays_hand: plays_hand_type.Right,
+            back_hand: back_hand_type.Two_handed,
+          }),
+        ).rejects.toThrow(ConflictException);
+      } finally {
+        txSpy.mockRestore();
+      }
 
       expect(await prisma.players.count()).toBe(playersBefore);
       expect(await prisma.playerrankinghistory.count()).toBe(rankingsBefore);
@@ -274,7 +301,7 @@ describe('PlayersService (integration)', () => {
 
     it('returns paginated titles and coaches for a player and throws NotFoundException for missing player', async () => {
       const player = await seedPlayer();
-      const { tournament, edition } = await seedTournamentAndEdition({
+      const { edition } = await seedTournamentAndEdition({
         tournament_name: 'Kyiv Open',
         year: 2026,
       });
